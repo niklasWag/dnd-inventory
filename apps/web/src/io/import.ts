@@ -20,8 +20,7 @@ import type { ExportSnapshot } from './export';
  * everything in try/catch — the only thrown errors are bugs.
  */
 export type ImportResult =
-  | { ok: true; snapshot: ExportSnapshot; meta: ImportMeta }
-  | { ok: false; error: string };
+  { ok: true; snapshot: ExportSnapshot; meta: ImportMeta } | { ok: false; error: string };
 
 export interface ImportMeta {
   schemaVersion: number;
