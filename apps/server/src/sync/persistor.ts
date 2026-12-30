@@ -1329,12 +1329,7 @@ async function persistRecharge(
       }
       // Translate underscore back to kebab for trigger compare.
       const defTrigger = row.definition.chargesRechargeRule.replace('_', '-') as
-        | 'dawn'
-        | 'dusk'
-        | 'long-rest'
-        | 'short-rest'
-        | 'custom'
-        | 'none';
+        'dawn' | 'dusk' | 'long-rest' | 'short-rest' | 'custom' | 'none';
       if (defTrigger !== payload.trigger) continue;
       const amount = payload.amounts?.[row.id];
       const max = row.definition.chargesMax;
