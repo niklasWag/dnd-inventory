@@ -1093,7 +1093,7 @@ describe('POST /sync/actions — RH2.3 applied[] count invariant', () => {
       });
       expect(deleteRes.statusCode).toBe(200);
       const body = deleteRes.json<{
-        applied: { type: string }[];
+        applied: { id: string; type: string; timestamp: string }[];
       }>();
 
       // Contract: 3 transfer + 1 delete-stash. If the persistor ever
@@ -1104,6 +1104,18 @@ describe('POST /sync/actions — RH2.3 applied[] count invariant', () => {
       expect(body.applied.filter((e) => e.type === 'transfer')).toHaveLength(3);
       expect(body.applied.filter((e) => e.type === 'delete-stash')).toHaveLength(1);
       expect(body.applied.filter((e) => e.type === 'currency-change')).toHaveLength(0);
+
+      // BUG-016 — one action's entries share a timestamp, and reloading
+      // the log keeps them in emit order.
+      expect(new Set(body.applied.map((e) => e.timestamp)).size).toBe(1);
+      const stateRes = await app.inject({
+        method: 'GET',
+        url: `/sync/state?partyId=${partyId}`,
+        headers: { cookie: cookieHeader(env, token) },
+      });
+      expect(stateRes.statusCode).toBe(200);
+      const { state } = stateRes.json<{ state: { log: { id: string }[] } }>();
+      expect(state.log.slice(-4).map((e) => e.id)).toEqual(body.applied.map((e) => e.id));
     } finally {
       await app.close();
     }

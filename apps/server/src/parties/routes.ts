@@ -187,8 +187,10 @@ export function registerPartyRoutes(app: FastifyInstance, prisma: PrismaClient):
 
     try {
       const state = await loadAppStateForUser(prisma, actor.userId, partyId);
+      // One clock read, so the cascade's log entries share a timestamp (BUG-016).
+      const now = new Date().toISOString();
       const ctx = {
-        now: () => new Date().toISOString(),
+        now: () => now,
         newInviteCode: generateInviteCode,
       };
 
