@@ -80,8 +80,11 @@ describe('R5.1.c — drainOutbox', () => {
   });
 
   it('fetches missed state via GET /sync/state and hydrates the store', async () => {
-    const { reconnect, store, fixtures } = await loadReconnect();
+    const { reconnect, store, fixtures, queue } = await loadReconnect();
     const base = fixtures.bootstrap();
+    // Drop the bootstrap batch: flushed late, it would park a stray outbox row
+    // in the next test.
+    queue.resetQueue();
     // Simulate a change made on the server while we were offline: a
     // torch appeared in inventory. The server returns the new full
     // state via `pullState`.

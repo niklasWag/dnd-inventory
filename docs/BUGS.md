@@ -36,6 +36,8 @@ Open + recently-closed bugs in the project. Each entry has a stable id (`BUG-<n>
 
 **Fix.** `apps/web/src/test/setup.ts` tracks every `setTimeout` and clears the leftovers in an `afterAll` that runs last in each file.
 
+**Same class, within one file (PR #61).** `reconnect.test.ts` failed with 2 outbox rows instead of 1: the previous test never reset the sync queue, so its bootstrap batch flushed while the next test was still loading, failed, and parked a stray row. That test now calls `resetQueue()` right after `bootstrap()`, like its siblings.
+
 ### BUG-016 — Log entries of one action get different timestamps
 
 - **Filed:** 2026-12-31
