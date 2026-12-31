@@ -147,13 +147,17 @@ function resolveActor(
  * pattern). `null` when no `GameSession` has `isCurrent: true`
  * (the "Untagged" bucket per OUTLINE §3.12).
  */
-function buildLogEntry(state: AppState, slice: LogEntrySlice): TransactionLogEntry {
+function buildLogEntry(
+  state: AppState,
+  slice: LogEntrySlice,
+  timestamp: string,
+): TransactionLogEntry {
   const { actorUserId, actorRole, partyId } = resolveActor(state, slice);
   return {
     id: crypto.randomUUID(),
     partyId,
     sessionId: currentGameSessionId(state),
-    timestamp: new Date().toISOString(),
+    timestamp,
     actorUserId,
     actorRole,
     ...slice,
@@ -262,10 +266,11 @@ export const useStore = create<StoreState>()(
       // emits N+1 (transfers + delete-stash) or N+2 (when currency rolls
       // into Recovered Loot). Resolve each slice against the SAME
       // pre-mutation snapshot — within a single dispatch all entries
-      // share `actorUserId`/`actorRole`/`partyId`.
+      // share `actorUserId`/`actorRole`/`partyId`/`timestamp` (BUG-016).
+      const timestamp = webReducerCtx.now();
       const entries = isServerMode
         ? []
-        : result.logEntries.map((slice) => buildLogEntry(prev.appState, slice));
+        : result.logEntries.map((slice) => buildLogEntry(prev.appState, slice, timestamp));
 
       set((draft) => {
         draft.appState = result.state;

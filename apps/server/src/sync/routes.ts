@@ -317,13 +317,6 @@ export function registerSyncRoutes(app: FastifyInstance, prisma: PrismaClient): 
       actor = resolved.actor;
     }
 
-    // Server-side reducer context — same shape as the web's. RH1.2:
-    // no `newId`; every id comes from the action payload.
-    const ctx: ReducerContext = {
-      now: () => new Date().toISOString(),
-      newInviteCode: generateInviteCode,
-    };
-
     try {
       const { applied, broadcastPlan } = await prisma.$transaction(
         async (tx) => {
@@ -343,6 +336,12 @@ export function registerSyncRoutes(app: FastifyInstance, prisma: PrismaClient): 
           for (let i = 0; i < actions.length; i++) {
             const schemaAction = actions[i]!;
             const action = toReducerAction(schemaAction);
+            // Server-side reducer context — same shape as the web's. RH1.2:
+            // no `newId`; every id comes from the action payload. The clock
+            // is read once per action so its log entries share a timestamp
+            // (BUG-016).
+            const now = new Date().toISOString();
+            const ctx: ReducerContext = { now: () => now, newInviteCode: generateInviteCode };
             const memberships = state?.memberships ?? [];
             const g = checkGuard(state, schemaAction, actor, memberships);
             if (!g.ok) throw new BatchRejected(i, g.code, g.message);

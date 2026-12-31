@@ -1,4 +1,4 @@
-import { describe, expect, it, beforeEach } from 'vitest';
+import { describe, expect, it, beforeEach, vi } from 'vitest';
 
 import { useStore, flushPendingPersist } from './index';
 import { listKnownPartyIds, loadAppState } from '@/db/load';
@@ -5005,6 +5005,12 @@ describe('reducer: transfer cascade — leave-Inventory clears equipped/attuned 
   it('clears equipped on Inventory → Party Stash transfer + emits paired edit-item-instance entry', () => {
     const { partyStashId, itemInstanceId } = setupEquippedTorch();
     const logLenBefore = useStore.getState().log.length;
+    // BUG-016 — a clock that advances on every read, so entries only share
+    // a timestamp if the dispatch reads it once.
+    let ms = 100;
+    const clock = vi
+      .spyOn(Date.prototype, 'toISOString')
+      .mockImplementation(() => `2026-01-01T00:00:00.${ms++}Z`);
 
     void useStore.getState().dispatch({
       type: 'transfer',
@@ -5016,6 +5022,7 @@ describe('reducer: transfer cascade — leave-Inventory clears equipped/attuned 
         ...transferIds(),
       },
     });
+    clock.mockRestore();
 
     const moved = useStore.getState().appState!.items.find((i) => i.ownerId === partyStashId);
     expect(moved).toBeDefined();

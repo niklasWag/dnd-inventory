@@ -160,7 +160,9 @@ async function assembleAppState(
       tx.currencyHolding.findMany({ where: { stashId: { in: stashIds } } }),
       tx.transactionLog.findMany({
         where: { partyId },
-        orderBy: { timestamp: 'asc' },
+        // Entries of one action share a timestamp; the UUID v7 id keeps
+        // them in emit order.
+        orderBy: [{ timestamp: 'asc' }, { id: 'asc' }],
       }),
       // RH3.1 — GameSession rows scoped to this party, ordered by number
       // for deterministic hydration (a fresh session picker in R5.2 will

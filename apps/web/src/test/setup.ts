@@ -18,6 +18,29 @@ import { server } from './msw';
  * than going out to the real network.
  */
 
+/**
+ * BUG-015 — cancel timers that outlive their test file.
+ *
+ * Debounced saves, sync-queue flushes and `input-otp`'s uncancelled caret
+ * timers can still be pending when a file ends. If one fires after vitest
+ * tears down jsdom, it hits a missing `window` / `navigator.locks` and the
+ * unhandled error fails the run even though every assertion passed.
+ *
+ * Registered before every other hook: `afterAll` runs in reverse order, so
+ * this runs last.
+ */
+const timers = new Set<ReturnType<typeof setTimeout>>();
+globalThis.setTimeout = new Proxy(globalThis.setTimeout, {
+  apply(target, _thisArg, args: Parameters<typeof setTimeout>) {
+    const timer = target(...args);
+    timers.add(timer);
+    return timer;
+  },
+});
+afterAll(() => {
+  timers.forEach((timer) => clearTimeout(timer));
+});
+
 // Pin local mode for the whole suite. Per-test overrides flip it.
 vi.stubEnv('VITE_SERVER_URL', '');
 

@@ -21,7 +21,35 @@ Open + recently-closed bugs in the project. Each entry has a stable id (`BUG-<n>
 
 ## Open
 
-None — all filed bugs are fixed. New bugs get appended here (see Process above).
+### BUG-015 — Web test run fails at random with unhandled errors although every test passes
+
+- **Filed:** 2026-12-31
+- **Severity:** low (tests only — no user impact, but it turns CI red at random)
+- **Status:** fix-pending
+- **Affected slice:** cross-cutting — web test setup.
+
+**Symptom.** `pnpm --filter @app/web test` exits 1 with all tests green. Seen in CI on PRs #62 and #51; a rerun of the same commit on #51 passed:
+- `ReferenceError: window is not defined` from an `input-otp` timer.
+- `TypeError: Cannot read properties of undefined (reading 'request')` at `queue.ts` (`navigator.locks`).
+
+**Root cause.** Timers still pending when a test file ends fire after vitest has torn down jsdom. Sources: the 250 ms debounced save (`db/save.ts`), the sync-queue flush (`sync/queue.ts`), `input-otp`'s uncancelled 0/10/50 ms timers, and Radix focus-scope.
+
+**Fix.** `apps/web/src/test/setup.ts` tracks every `setTimeout` and clears the leftovers in an `afterAll` that runs last in each file.
+
+**Same class, within one file (PR #61).** `reconnect.test.ts` failed with 2 outbox rows instead of 1: the previous test never reset the sync queue, so its bootstrap batch flushed while the next test was still loading, failed, and parked a stray row. That test now calls `resetQueue()` right after `bootstrap()`, like its siblings.
+
+### BUG-016 — Log entries of one action get different timestamps
+
+- **Filed:** 2026-12-31
+- **Severity:** low (log accuracy — no state corruption)
+- **Status:** fix-pending
+- **Affected slice:** cross-cutting — R1.3 cascade contract, web store + server sync/parties routes.
+
+**Symptom.** `reducer.test.ts` ("clears equipped on Inventory → Party Stash transfer…") fails at random because the `transfer` and `edit-item-instance` entries differ by a few ms. The cascade contract says one action's entries share a timestamp.
+
+**Root cause.** `buildLogEntry` (web) and `buildLogEntryServer` (server) read the clock once per entry instead of once per action.
+
+**Fix.** Read the clock once per action in `store/index.ts`, `sync/routes.ts`, `parties/leave.ts` and the kick route. `state-loader.ts` now also sorts the log by `id` so entries with equal timestamps stay in emit order.
 
 ---
 
