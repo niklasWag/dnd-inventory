@@ -20,8 +20,7 @@ import { fromPrismaParty, fromPrismaPartyMembership } from '../db/mappers.js';
 type Tx = PrismaClient | Prisma.TransactionClient;
 
 export type ActorResolution =
-  | { ok: true; actor: Actor }
-  | { ok: false; error: 'party_not_found' | 'not_a_member' };
+  { ok: true; actor: Actor } | { ok: false; error: 'party_not_found' | 'not_a_member' };
 
 export async function resolveActor(
   tx: Tx,
